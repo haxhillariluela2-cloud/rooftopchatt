@@ -1,0 +1,88 @@
+const msgBox = document.getElementById("messages");
+
+/* ---------- TRANSLATE ---------- */
+async function translate(text, from, to){
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    return data[0].map(x => x[0]).join("");
+}
+
+/* ---------- ROOFTOP BRAIN (AI LOGIC) ---------- */
+function hotelAI(text){
+    text = text.toLowerCase();
+
+    if(text.includes("cmim") || text.includes("price"))
+        return "Çmimet janë nga 50€ deri në 250€ për natë.";
+
+    if(text.includes("menu") || text.includes("ushqim"))
+        return "Kemi pizza, sushi, pasta dhe kokteje speciale 🍸";
+
+    if(text.includes("wifi"))
+        return "WiFi është falas në gjithë ambientin.";
+
+    if(text.includes("parking"))
+        return "Po, kemi parking falas për klientët.";
+
+    if(text.includes("rezervo") || text.includes("booking"))
+        return "Mund të rezervosh online ose në recepsion.";
+
+    if(text.includes("hello") || text.includes("pershendetje"))
+        return "Mirë se erdhe në Rooftop! Si mund të të ndihmoj?";
+
+    return "Më thuaj për menu, çmime ose rezervime 😊";
+}
+
+/* ---------- TEXT TO SPEECH ---------- */
+function speak(text, lang){
+    let u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    speechSynthesis.speak(u);
+}
+
+/* ---------- SEND MESSAGE FLOW ---------- */
+async function send(){
+    let text = document.getElementById("text").value;
+    let from = document.getElementById("fromLang").value;
+    let to = document.getElementById("toLang").value;
+
+    if(!text) return;
+
+    add("👤 Ti: " + text);
+
+    // 1. translate user -> English (for AI understanding)
+    let toEnglish = await translate(text, from, "en");
+
+    // 2. AI answer (hotel brain)
+    let botReply = hotelAI(toEnglish);
+
+    // 3. translate bot -> selected language
+    let finalReply = await translate(botReply, "en", to);
+
+    add("🤖 Bot: " + finalReply);
+
+    // 4. voice output
+    speak(finalReply, to);
+
+    document.getElementById("text").value = "";
+}
+
+/* ---------- VOICE INPUT ---------- */
+function startVoice(){
+    let rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    rec.lang = document.getElementById("fromLang").value;
+
+    rec.onresult = e => {
+        let text = e.results[0][0].transcript;
+        document.getElementById("text").value = text;
+        send();
+    };
+
+    rec.start();
+}
+
+/* ---------- UI ---------- */
+function add(t){
+    msgBox.innerHTML += `<div>${t}</div>`;
+    msgBox.scrollTop = msgBox.scrollHeight;
+}
